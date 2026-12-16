@@ -1,0 +1,56 @@
+{
+  "project": "Application Security Orchestrator",
+  "input_sha256": "9cbfc818113ea9499003c10b3ad83d1a1528c939f40fa96439806ddb3a959c9b",
+  "decisions": [
+    {
+      "status": "hold",
+      "subject": "A/R4 lib/format.py:9",
+      "evidence": "Expired exception",
+      "action": "Verify the underlying behavior and retain a regression test.",
+      "owner": "Core",
+      "metrics": {
+        "severity": "error",
+        "signals": 1,
+        "sources": [
+          "A"
+        ],
+        "exception": {
+          "owner": "Core",
+          "reason": "Pending verified upgrade",
+          "expires": "2026-08-20"
+        }
+      }
+    },
+    {
+      "status": "hold",
+      "subject": "ACCESS src/report.py:12",
+      "evidence": "High priority",
+      "action": "Verify the underlying behavior and retain a regression test.",
+      "owner": "Reports",
+      "metrics": {
+        "severity": "error",
+        "signals": 2,
+        "sources": [
+          "A",
+          "B"
+        ],
+        "exception": null
+      }
+    },
+    {
+      "status": "review",
+      "subject": "C/Dep requirements.txt:3",
+      "evidence": "Needs human triage",
+      "action": "Verify the underlying behavior and retain a regression test.",
+      "owner": "AppSec",
+      "metrics": {
+        "severity": "warning",
+        "signals": 1,
+        "sources": [
+          "C"
+        ],
+        "exception": null
+      }
+    }
+  ]
+}

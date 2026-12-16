@@ -1,28 +1,47 @@
-# Secure Code Review
+# Application Security Orchestrator
 
-Hands-on Python review exercises with corrected implementations, regression tests and review notes.
+**Can two scanner reports become one accountable engineering decision?**
 
-**Review challenge** · A billing team wants a support agent to read one invoice, show it in a ticket and log the lookup. Which fields and decisions belong at each boundary?
+![Sample outcomes](preview.svg)
 
-Read the [exercises](exercises.md) before opening the [reference implementation](billing.py). The project uses fictional data and Python 3.10+ with no third-party packages.
+Read a SARIF 2.1.0 subset. Correlate aliases by exact URI and start line, preserve contributing tools, keep the highest reported severity and evaluate dated exceptions. Four sample signals become three actionable records.
 
-```bash
-python -m unittest -v
+## Try it offline
+
+Download or clone this repository. From the repository root, run the following with Python 3.11+ using only the standard library. The sample is fictional. No credentials or cloud account are needed.
+
+```sh
+python run.py
+python -m unittest discover -v
+python run.py --benchmark
 ```
 
-| Boundary | Decision | Regression test |
+Open `local/index.html` in a browser. Filter by outcome, search the evidence and expand a decision to see its owner and next action. 
+
+[Example input](examples/input.json) · [Machine-readable output](examples/result.json) · [Decision logic](engine.py) · [Edge cases](test_engine.py)
+
+## What the sample shows
+
+| Subject | Decision | Evidence |
 |---|---|---|
-| Caller → invoice | Verify permission and tenant before returning a record | Missing permission and cross-tenant reads are rejected |
-| Invoice → HTML | Encode untrusted text at the HTML text sink | Special characters render as text |
-| Request → log | Build an allowlisted event without raw request data | Only event type and outcome are emitted |
+| A/R4 lib/format.py:9 | HOLD | Expired exception |
+| ACCESS src/report.py:12 | HOLD | High priority |
+| C/Dep requirements.txt:3 | REVIEW | Needs human triage |
 
-## Review standard
+**Change one assumption.** Remove the explicit alias mapping. The same four signals now produce four records. Change the assessment date to see an expired exception return to review.
 
-Explain the impact in business terms, cite the relevant function, propose the smallest safe correction and supply a test that would catch a regression. Review the negative path as closely as the expected path.
+## Review boundaries
 
-This example assumes an authenticated principal created server-side and trusted invoice storage. Permission is deliberately tenant-wide. A customer-facing system also needs object ownership checks. HTML text encoding does not cover JavaScript, URLs or CSS. Use an approved logging pipeline with access controls and retention rules in real services.
+Supply one repository revision per input. Require one physical location per result. Only the first location is used. Convert SCA data to SARIF before import. No fuzzy matching, multi-revision tracking, suppression handling or automatic false-positive closure. Exceptions never produce a clear result.
 
-[OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) · [Logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+Pass a local JSON file as the first argument to substitute a snapshot. Keep private inputs outside Git. Output files are overwritten in `local/` unless you specify `--out DIR`. The SHA-256 identifies input bytes, without authenticating their origin. Treat exported HTML and JSON as sensitive whenever the source is sensitive. Only consume fresh results from a completed run.
 
----
-[João Melo](https://github.com/efadder) · [Security portfolio](https://github.com/efadder/security-architecture-library/blob/main/PORTFOLIO.md)
+`--require-clear` returns 1 if any decision needs review or a hold. Invalid input exits nonzero. A clear decision applies only to the named check. This repository ships no scheduled jobs.
+
+## Reproduction notes
+
+The submitted fixture produced 3 decisions. The local run passed 11 Python tests on Python 3.12.16. The benchmark measured median 0.0079 ms | p95 0.0233 ms across 51 warm evaluations of this small fixture on one shared Linux worker. Timing excludes I/O, rendering and setup. This is a reproducibility check, not a throughput or production claim.
+
+[SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) · [Human review exercises](exercises.md)
+
+[Earlier exercises and documentation](FOUNDATIONS.md) · [All ten projects](https://github.com/efadder/security-architecture-library/blob/main/PORTFOLIO.md)
