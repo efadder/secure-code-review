@@ -20,3 +20,24 @@ class Decisions(unittest.TestCase):
         d = example()
         d["aliases"] = {}
         self.assertEqual(len(evaluate(d)), 4)
+
+    def test_incomplete_waiver_never_downgrades_error(self):
+        for field in ("owner", "reason", "expires"):
+            d = example()
+            waiver = next(iter(d["exceptions"].values()))
+            waiver.update(expires="2027-01-01")
+            waiver[field] = " "
+            row = next(r for r in evaluate(d) if "format.py" in r["subject"])
+            self.assertEqual((row["status"], row["evidence"]), ("hold", "Invalid exception"))
+
+    def test_wrong_sarif_version(self):
+        d = example()
+        d["sarif"]["version"] = "2.0.0"
+        with self.assertRaises(ValueError):
+            evaluate(d)
+
+    def test_no_silent_location_loss(self):
+        d = example()
+        d["sarif"]["runs"][0]["results"][0]["locations"] *= 2
+        with self.assertRaises(ValueError):
+            evaluate(d)

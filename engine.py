@@ -6,7 +6,25 @@ from report import decision
 LEVEL = {"none": 0, "note": 1, "warning": 2, "error": 3}
 
 
+def exception_status(waiver, today):
+    if not isinstance(waiver, dict):
+        return False, "Invalid exception"
+    for field in ("owner", "reason", "expires"):
+        value = waiver.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return False, "Invalid exception"
+    try:
+        expires = date.fromisoformat(waiver["expires"])
+    except ValueError:
+        return False, "Invalid exception"
+    if today < expires:
+        return True, "Time-limited exception still open"
+    return False, "Expired exception"
+
+
 def evaluate(data):
+    if data["sarif"]["version"] != "2.1.0":
+        raise ValueError("Expected SARIF 2.1.0")
     today = date.fromisoformat(data["as_of"])
     groups = defaultdict(list)
     for run in data["sarif"]["runs"]:
@@ -14,6 +32,8 @@ def evaluate(data):
         for result in run["results"]:
             rule = result["ruleId"]
             canonical = data["aliases"].get(tool + "/" + rule, tool + "/" + rule)
+            if len(result["locations"]) != 1:
+                raise ValueError("Expected exactly one primary location per result")
             physical = result["locations"][0]["physicalLocation"]
             path = physical["artifactLocation"]["uri"]
             line = physical["region"]["startLine"]
@@ -28,11 +48,11 @@ def evaluate(data):
         key = f"{rule} {path}:{line}"
         level = max((level for _, level in hits), key=LEVEL.get)
         waiver = data["exceptions"].get(key)
-        state, reason = "review", "Needs human triage"
-        if waiver and waiver.get("owner") and waiver.get("reason") and today < date.fromisoformat(waiver["expires"]):
-            reason = "Time-limited exception still open"
-        elif level == "error" or path in data["critical_paths"]:
-            state, reason = "hold", "Expired exception" if waiver else "High priority"
+        priority = level == "error" or path in data["critical_paths"]
+        current, reason = False, "High priority" if priority else "Needs human triage"
+        if key in data["exceptions"]:
+            current, reason = exception_status(waiver, today)
+        state = "hold" if priority and not current else "review"
         rows.append(decision(state, key, reason, "Verify the underlying behavior and retain a regression test.",
                              data["owners"].get(path, "AppSec"), severity=level, signals=len(hits),
                              sources=sorted(set(tool for tool, _ in hits)), exception=waiver))
