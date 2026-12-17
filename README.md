@@ -6,6 +6,42 @@
 
 Read a SARIF 2.1.0 subset. Correlate aliases by exact URI and start line, preserve contributing tools, keep the highest reported severity and evaluate dated exceptions. Four sample signals become three actionable records.
 
+[Guia em português](GUIA.md) · [Before](examples/input.json) · [Retest](examples/retest.json) · [Measurement code](impact.py)
+
+## Impact and retest
+
+One scanner downgrades its result. The critical path remains on hold. A separate exception is extended and stays under review. No finding is automatically closed.
+
+| Measure | Before | Retest |
+|---|---|---|
+| Findings on hold | 2 | 1 |
+| Findings with error severity | 2 | 1 |
+| Open time-limited exceptions | 0 | 1 |
+
+**Decision rule.** Review critical locations even when severity falls. Keep waiver owners, justification and expiry visible until the underlying fix is retested.
+
+Run the following from the repository root with Python 3.11 or later. The core demo uses the standard library and synthetic inputs. No sign-in or package installation is needed.
+
+```sh
+python run.py --check
+python retest.py
+python -m unittest discover -v
+```
+
+Open `local/retest/index.html` to inspect the differences, owners and next actions. The accompanying `comparison.json` contains both input hashes, the measures, the changed records and the complete second evaluation. Hold and review outcomes can be expected in a successful test.
+
+### Repeat with your own scenario
+
+Supply one revision per file and one normalized, repository-relative URI and start line per result. Resolve URI bases before import. Reported scan failures invalidate the review. Absent invocation metadata leaves execution unverified.
+
+Copy both samples to a private working directory. Retain the same identifiers and scope, change one assumption and run the command below from this repository. The paths are examples for files in the ignored `local/` directory.
+
+```sh
+python retest.py --before local/before.json --after local/after.json --out local/review
+```
+
+Keep aliases and critical paths fixed. Rows match by exact decision subject. A renamed or missing subject requires reconciliation. A changed status alone cannot establish remediation. The command exits 0 after generating a comparison or 2 on an input or execution error. Only consume output from a successful run. Files are replaced individually, so an interrupted run may leave different generations in the folder.
+
 ## Decision experiment
 
 **When can an exception change triage?** The same error stays open in every run. A current exception with a justification routes it to review. An empty justification or reaching the expiry date restores the hold.
@@ -18,14 +54,10 @@ Read a SARIF 2.1.0 subset. Correlate aliases by exact URI and start line, preser
 
 Run [experiment.py](experiment.py) to reproduce the table using only the included sample. The [contract tests](test_contract.py) compare its output with this page.
 
-## Try it offline
-
-Download or clone this repository. From the repository root, run the following with Python 3.11+ using only the standard library. The sample is fictional. No credentials or cloud account are needed.
+## Inspect a single run
 
 ```sh
-python run.py --check
 python experiment.py
-python -m unittest discover -v
 python run.py
 ```
 
@@ -49,7 +81,7 @@ Only SARIF 2.1.0 with one primary physical location per result is supported. Mis
 
 Supply one repository revision per input. Convert SCA data to SARIF before import. No fuzzy matching, multi-revision tracking, suppression handling or automatic false-positive closure. Exceptions never produce a clear result.
 
-Pass a local JSON file as the first argument to substitute a snapshot. Keep private inputs outside Git. Output files are overwritten in `local/` unless you specify `--out DIR`. The SHA-256 identifies input bytes, without authenticating their origin. Treat exported HTML and JSON as sensitive whenever the source is sensitive. Only consume fresh results from a completed run.
+The input limit is 16 MiB per JSON file. Pass a local JSON file as the first argument to substitute a snapshot. Keep private inputs outside Git. Output files are overwritten in `local/` unless you specify `--out DIR`. The SHA-256 identifies input bytes, without authenticating their origin. Treat exported HTML and JSON as sensitive whenever the source is sensitive. Only consume fresh results from a completed run.
 
 `--require-clear` returns 1 if any decision needs review or a hold. Invalid input, a reference mismatch or an I/O error returns 2. A clear decision applies only to the named check. This repository ships no scheduled jobs.
 

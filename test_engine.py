@@ -41,3 +41,16 @@ class Decisions(unittest.TestCase):
         d["sarif"]["runs"][0]["results"][0]["locations"] *= 2
         with self.assertRaises(ValueError):
             evaluate(d)
+
+    def test_failed_scanner_needs_new_export(self):
+        d = example()
+        d["sarif"]["runs"][0]["invocations"] = [{"executionSuccessful": False}]
+        with self.assertRaises(ValueError):
+            evaluate(d)
+
+    def test_ambiguous_relative_path(self):
+        d = example()
+        loc = d["sarif"]["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+        loc["artifactLocation"]["uri"] = "./src/report.py"
+        with self.assertRaises(ValueError):
+            evaluate(d)

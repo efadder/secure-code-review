@@ -1,0 +1,138 @@
+{
+  "as_of": "2026-08-20",
+  "aliases": {
+    "A/R7": "ACCESS",
+    "B/R29": "ACCESS"
+  },
+  "owners": {
+    "src/report.py": "Reports",
+    "lib/format.py": "Core"
+  },
+  "critical_paths": [
+    "src/report.py"
+  ],
+  "exceptions": {
+    "A/R4 lib/format.py:9": {
+      "owner": "Core",
+      "reason": "Temporary review window for verified dependency upgrade",
+      "expires": "2026-08-25"
+    }
+  },
+  "sarif": {
+    "version": "2.1.0",
+    "runs": [
+      {
+        "tool": {
+          "driver": {
+            "name": "A"
+          }
+        },
+        "results": [
+          {
+            "ruleId": "R7",
+            "level": "warning",
+            "message": {
+              "text": "Review the recorded control."
+            },
+            "locations": [
+              {
+                "physicalLocation": {
+                  "artifactLocation": {
+                    "uri": "src/report.py"
+                  },
+                  "region": {
+                    "startLine": 12
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tool": {
+          "driver": {
+            "name": "B"
+          }
+        },
+        "results": [
+          {
+            "ruleId": "R29",
+            "level": "warning",
+            "message": {
+              "text": "Review the recorded control."
+            },
+            "locations": [
+              {
+                "physicalLocation": {
+                  "artifactLocation": {
+                    "uri": "src/report.py"
+                  },
+                  "region": {
+                    "startLine": 12
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tool": {
+          "driver": {
+            "name": "A"
+          }
+        },
+        "results": [
+          {
+            "ruleId": "R4",
+            "level": "error",
+            "message": {
+              "text": "Review the recorded control."
+            },
+            "locations": [
+              {
+                "physicalLocation": {
+                  "artifactLocation": {
+                    "uri": "lib/format.py"
+                  },
+                  "region": {
+                    "startLine": 9
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tool": {
+          "driver": {
+            "name": "C"
+          }
+        },
+        "results": [
+          {
+            "ruleId": "Dep",
+            "level": "warning",
+            "message": {
+              "text": "Review the recorded control."
+            },
+            "locations": [
+              {
+                "physicalLocation": {
+                  "artifactLocation": {
+                    "uri": "requirements.txt"
+                  },
+                  "region": {
+                    "startLine": 3
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -29,6 +29,9 @@ def evaluate(data):
     groups = defaultdict(list)
     for run in data["sarif"]["runs"]:
         tool = run["tool"]["driver"]["name"]
+        if any(invocation.get("executionSuccessful") is not True
+               for invocation in run.get("invocations", [])):
+            raise ValueError("Incomplete tool execution. Reconcile scan coverage first")
         for result in run["results"]:
             rule = result["ruleId"]
             canonical = data["aliases"].get(tool + "/" + rule, tool + "/" + rule)
@@ -37,6 +40,11 @@ def evaluate(data):
             physical = result["locations"][0]["physicalLocation"]
             path = physical["artifactLocation"]["uri"]
             line = physical["region"]["startLine"]
+            if (not isinstance(path, str) or path != path.strip()
+                    or any(part in ("", ".", "..") for part in path.split("/"))
+                    or any(c in path for c in ("\\", ":", "%", "#", "?"))
+                    or "uriBaseId" in physical["artifactLocation"]):
+                raise ValueError("Supply normalized repository-relative paths")
             if not path or type(line) is not int or line < 1:
                 raise ValueError("Missing primary location")
             level = result.get("level", "warning")
